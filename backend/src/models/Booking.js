@@ -1,0 +1,53 @@
+const mongoose = require('mongoose');
+
+const bookingSchema = new mongoose.Schema(
+  {
+    customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    labourId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    category: { type: String, required: true },
+    bookingDate: { type: String, required: true },
+    startTime: { type: String, required: true },
+    duration: { type: Number, required: true, min: 1 },
+    rateType: { type: String, enum: ['hourly', 'daily'], required: true },
+    agreedRate: { type: Number, required: true, min: 1 },
+    estimatedTotal: { type: Number, required: true, min: 1 },
+    platformFeeInr: { type: Number, default: 10 },
+    commissionPayer: { type: String, enum: ['labour', 'customer'], default: 'labour' },
+    workAddress: { type: String, required: true, trim: true },
+    workCoordinates: {
+      type: { type: String, enum: ['Point'], default: 'Point' },
+      coordinates: { type: [Number], default: [77.209, 28.6139] },
+    },
+    jobDescription: { type: String, required: true, trim: true, maxlength: 1000 },
+    bookingStatus: {
+      type: String,
+      enum: ['pending', 'accepted', 'rejected', 'confirmed', 'in_progress', 'completed', 'cancelled', 'disputed'],
+      default: 'pending',
+      index: true,
+    },
+    paymentStatus: {
+      type: String,
+      enum: ['unpaid', 'paid_cash', 'paid_upi', 'refunded'],
+      default: 'unpaid',
+    },
+    commissionStatus: {
+      type: String,
+      enum: ['not_applicable', 'pending', 'charged', 'refunded'],
+      default: 'not_applicable',
+      index: true,
+    },
+    commissionTransactionId: { type: mongoose.Schema.Types.ObjectId, ref: 'Transaction', default: null },
+    commissionIdempotencyKey: { type: String, unique: true, sparse: true },
+    canCall: { type: Boolean, default: false },
+    completionOtpHash: { type: String, select: false },
+    completionOtpExpiresAt: { type: Date, select: false },
+    completionOtpAttempts: { type: Number, default: 0, select: false },
+    rejectionReason: { type: String, default: '' },
+    cancellationReason: { type: String, default: '' },
+    startedAt: { type: Date },
+    completedAt: { type: Date },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model('Booking', bookingSchema);

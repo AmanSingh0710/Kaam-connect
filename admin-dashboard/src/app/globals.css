@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary: #4F46E5;
+  --primary-dark: #4338CA;
+  --background: #F4F6FA;
+  --foreground: #0F172A;
+  --border: #E2E8F0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  text-decoration: none;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #EEF2F6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Dashboard Utilities */
+@layer components {
+  .dashboard-card {
+    @apply bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200;
+  }
+
+  .dashboard-card:hover {
+    @apply border-indigo-200 shadow-[0_10px_25px_-5px_rgba(79,70,229,0.08)] -translate-y-0.5;
+  }
+
+  .primary-button {
+    @apply bg-indigo-600 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-indigo-700 active:scale-[0.99] shadow-sm shadow-indigo-600/20 transition-all duration-200;
+  }
+
+  .secondary-button {
+    @apply bg-white text-slate-700 border border-slate-200 font-semibold px-5 py-2.5 rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-all duration-200;
+  }
+}

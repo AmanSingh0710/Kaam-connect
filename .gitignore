@@ -1,0 +1,116 @@
+
+# =====================================
+# ENVIRONMENT VARIABLES & SECRETS
+# =====================================
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+service-account*.json
+google-services.json
+GoogleService-Info.plist
+
+# =====================================
+# NODE.JS
+# =====================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Package manager cache
+.npm/
+.yarn/
+.pnpm-store/
+
+# =====================================
+# NEXT.JS / ADMIN DASHBOARD
+# =====================================
+.next/
+out/
+build/
+dist/
+.vercel/
+.turbo/
+
+# =====================================
+# BACKEND
+# =====================================
+coverage/
+logs/
+*.log
+tmp/
+temp/
+uploads/
+storage/
+
+# =====================================
+# EXPO / REACT NATIVE
+# =====================================
+.expo/
+.expo-shared/
+web-build/
+expo-env.d.ts
+
+# =====================================
+# ANDROID / GRADLE
+# =====================================
+.gradle/
+**/.gradle/
+**/build/
+android/local.properties
+android/.cxx/
+android/app/debug/
+android/app/release/
+android/app/*.apk
+android/app/*.aab
+*.hprof
+
+# Android signing
+android/keystores/
+*.keystore
+*.jks
+
+# =====================================
+# IOS
+# =====================================
+ios/Pods/
+ios/build/
+ios/DerivedData/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# =====================================
+# EDITORS & OPERATING SYSTEM
+# =====================================
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# =====================================
+# TEST / CACHE
+# =====================================
+.cache/
+.parcel-cache/
+.eslintcache
+*.tsbuildinfo
+
+# =====================================
+# BACKUP FILES
+# =====================================
+*.bak
+*.backup
+*.old
