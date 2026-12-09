@@ -67,13 +67,17 @@ app.use('/api/admin', adminRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
+
+const PORT = Number(process.env.PORT) || Number(env.port) || 5000;
+
 connectDatabase()
   .then(() => {
-    server.listen(env.port, () => {
-      console.log(`KaamConnect backend listening on port ${env.port}`);
+    server.listen(PORT, '0.0.0.0', () => {
+      console.log(`KaamConnect backend listening on port ${PORT}`);
     });
   })
   .catch((err) => {
     console.error('Database startup error:', err.message);
     process.exit(1);
   });
+
