@@ -1,5 +1,5 @@
 
-const SUPPORT_EMAIL = process.env.KAAMCONNECT_SUPPORT_EMAIL || "";
+const SUPPORT_EMAIL = process.env.KAAMCONNECT_SUPPORT_EMAIL || "aman9628singh@gmail.com";
 
 export const metadata = {
   title: "Account Deletion | KaamConnect",
