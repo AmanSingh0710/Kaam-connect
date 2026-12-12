@@ -1,13 +1,31 @@
+
 const express = require('express');
-const { authenticate, authorize } = require('../middleware/auth');
-const { uploadIdentityDoc } = require('../middleware/upload');
+
+const {
+  authenticate,
+  authorize,
+} = require('../middleware/auth');
+
+const {
+  uploadIdentityDoc,
+} = require('../middleware/upload');
+
 const labourController = require('../controllers/labourController');
 
 const router = express.Router();
 
+// Public APIs
 router.get('/search', labourController.searchNearbyLabourers);
 router.get('/:labourId', labourController.getLabourPublicProfile);
-router.put('/profile', authenticate, authorize('labour'), labourController.upsertLabourProfile);
+
+// Authenticated labour APIs
+router.put(
+  '/profile',
+  authenticate,
+  authorize('labour'),
+  labourController.upsertLabourProfile
+);
+
 router.post(
   '/identity',
   authenticate,
@@ -15,6 +33,12 @@ router.post(
   uploadIdentityDoc.single('document'),
   labourController.submitIdentityDocument
 );
-router.patch('/availability', authenticate, authorize('labour'), labourController.toggleAvailability);
+
+router.patch(
+  '/availability',
+  authenticate,
+  authorize('labour'),
+  labourController.toggleAvailability
+);
 
 module.exports = router;

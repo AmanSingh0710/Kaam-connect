@@ -1,4 +1,3 @@
-
 {
   "expo": {
     "name": "KaamConnect",
@@ -39,7 +38,8 @@
       ],
       "expo-secure-store",
       "expo-location",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-status-bar"
     ]
   }
 }

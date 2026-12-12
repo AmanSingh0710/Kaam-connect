@@ -17,6 +17,7 @@ const TAB_ICONS = {
 };
 
 export default function CustomerTabs() {
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({

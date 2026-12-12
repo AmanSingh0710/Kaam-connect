@@ -11,8 +11,8 @@ const bookingSchema = new mongoose.Schema(
     rateType: { type: String, enum: ['hourly', 'daily'], required: true },
     agreedRate: { type: Number, required: true, min: 1 },
     estimatedTotal: { type: Number, required: true, min: 1 },
-    platformFeeInr: { type: Number, default: 10 },
-    commissionPayer: { type: String, enum: ['labour', 'customer'], default: 'labour' },
+    platformFeeInr: { type: Number, default: 10, min: 0 },
+    commissionPayer: { type: String, enum: ['labour', 'customer'], default: 'customer' },
     workAddress: { type: String, required: true, trim: true },
     workCoordinates: {
       type: { type: String, enum: ['Point'], default: 'Point' },
@@ -27,8 +27,8 @@ const bookingSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ['unpaid', 'paid_cash', 'paid_upi', 'refunded'],
-      default: 'unpaid',
+      enum: ['unpaid', 'payment_pending', 'paid_online', 'paid_cash', 'paid_upi', 'refunded', 'refunded', 'partially_refunded'],
+      default: 'unpaid', index: true,
     },
     commissionStatus: {
       type: String,

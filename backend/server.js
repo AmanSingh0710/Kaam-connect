@@ -1,83 +1,99 @@
+
 const http = require('http');
-const express = require('express');
-const cors = require('cors');
-const helmet = require('helmet');
-const morgan = require('morgan');
-const { Server } = require('socket.io');
-const jwt = require('jsonwebtoken');
-const path = require('path');
 
+const app = require('./app');
 const env = require('./src/config/env');
-const { connectDatabase } = require('./src/config/db');
-const { apiLimiter } = require('./src/middleware/rateLimiter');
-const { notFoundHandler, errorHandler } = require('./src/middleware/errorHandler');
 
-const authRoutes = require('./src/routes/authRoutes');
-const labourRoutes = require('./src/routes/labourRoutes');
-const bookingRoutes = require('./src/routes/bookingRoutes');
-const walletRoutes = require('./src/routes/walletRoutes');
-const reviewRoutes = require('./src/routes/reviewRoutes');
-const adminRoutes = require('./src/routes/adminRoutes');
+const {connectDatabase,registerDatabaseEvents,disconnectDatabase,} = require('./src/config/db');
 
-const app = express();
+const {connectRedis,disconnectRedis,} = require('./src/config/redis');
+
+const { initializeSocket } = require('./src/config/socket');
+
 const server = http.createServer(app);
 
-const io = new Server(server, {
-  cors: { origin: env.corsOrigin, methods: ['GET', 'POST', 'PUT', 'PATCH'] },
-});
+let io;
+let shuttingDown = false;
 
-io.use((socket, next) => {
-  const token = socket.handshake.auth?.token;
-  if (!token) return next();
+async function startServer() {
   try {
-    const decoded = jwt.verify(token, env.jwtSecret);
-    socket.userId = decoded.userId;
-    next();
-  } catch {
-    next();
-  }
-});
+    registerDatabaseEvents();
 
-io.on('connection', (socket) => {
-  if (socket.userId) {
-    socket.join(`user:${socket.userId}`);
-  }
-});
+    await connectDatabase();
+    await connectRedis();
 
-app.set('io', io);
+    io = await initializeSocket(server);
 
-app.use(helmet({crossOriginResourcePolicy: {policy: 'cross-origin',},}));
-app.use(cors({ origin: env.corsOrigin }));
-app.use(express.json({ limit: '2mb' }));
-app.use(morgan('tiny'));
-app.use('/api', apiLimiter);
+    app.set('io', io);
 
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'kaamconnect-backend', timestamp: new Date().toISOString() });
-});
-app.use('/uploads/profiles',express.static(path.resolve(__dirname, 'uploads/profiles')));
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
 
-app.use('/api/auth', authRoutes);
-app.use('/api/labour', labourRoutes);
-app.use('/api/bookings', bookingRoutes);
-app.use('/api/wallet', walletRoutes);
-app.use('/api/reviews', reviewRoutes);
-app.use('/api/admin', adminRoutes);
-
-app.use(notFoundHandler);
-app.use(errorHandler);
-
-
-const PORT = Number(process.env.PORT) || Number(env.port) || 5000;
-
-connectDatabase()
-  .then(() => {
-    server.listen(PORT, '0.0.0.0', () => {
-      console.log(`KaamConnect backend listening on port ${PORT}`);
+      server.listen(env.port, '0.0.0.0', () => {
+        server.removeListener('error', reject);
+        resolve();
+      });
     });
-  })
-  .catch((err) => {
-    console.error('Database startup error:', err.message);
-    process.exit(1);
-  });
 
+    console.log(
+      `KaamConnect API running on port ${env.port} (${env.nodeEnv})`
+    );
+
+    if (process.send) {
+      process.send('ready');
+    }
+  } catch (error) {
+    console.error('Server startup failed:', error.message);
+    await shutdown('STARTUP_FAILURE');
+    process.exit(1);
+  }
+}
+
+async function shutdown(signal) {
+  if (shuttingDown) return;
+
+  shuttingDown = true;
+
+  console.log(`${signal}: graceful shutdown started`);
+
+  const forceExit = setTimeout(() => {
+    console.error('Graceful shutdown timed out');
+    process.exit(1);
+  }, 25000);
+
+  forceExit.unref();
+
+  try {
+    if (io) {
+      await new Promise(resolve => io.close(resolve));
+    }
+
+    if (server.listening) {
+      await new Promise(resolve => server.close(resolve));
+    }
+
+    await disconnectRedis();
+    await disconnectDatabase();
+
+    console.log('Graceful shutdown completed');
+    process.exit(0);
+  } catch (error) {
+    console.error('Shutdown error:', error.message);
+    process.exit(1);
+  }
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+process.on('unhandledRejection', error => {
+  console.error('Unhandled rejection:', error);
+  shutdown('UNHANDLED_REJECTION');
+});
+
+process.on('uncaughtException', error => {
+  console.error('Uncaught exception:', error);
+  shutdown('UNCAUGHT_EXCEPTION');
+});
+
+startServer();

@@ -35,7 +35,7 @@ export default function LabourRegisterScreen({ navigation }) {
       <Text style={styles.label}>Mobile Number</Text>
       <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+919876543210" />
 
-      <PrimaryButton title="Send Login OTP" onPress={handleRequestOtp} loading={loading} />
+      <PrimaryButton title="Send Registration OTP" onPress={handleRequestOtp} loading={loading} />
     </View>
   );
 }

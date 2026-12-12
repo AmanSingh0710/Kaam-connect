@@ -1,23 +1,19 @@
-
 export const COLORS = {
-  primary: '#155EEF',
-  primaryDark: '#1249C5',
-  primaryLight: '#EAF1FF',
-  secondary: '#F59E0B',
-  background: '#F8FAFC',
+  primary: '#FFC928',
+  primaryDark: '#E5AD00',
+  secondary: '#FFFFFF',
+  background: '#F7F7F2',
   surface: '#FFFFFF',
-  text: '#101828',
-  muted: '#667085',
-  border: '#E2E8F0',
+  text: '#242424',
+  muted: '#858585',
+  border: '#EEEEEE',
   success: '#16A34A',
-  successLight: '#DCFCE7',
-  danger: '#DC2626',
-  dangerLight: '#FEE2E2',
+  error: '#DC2626',
   warning: '#F59E0B',
-  warningLight: '#FEF3C7',
   white: '#FFFFFF',
   black: '#000000',
 };
+
 
 export const SPACING = {
   xs: 4,

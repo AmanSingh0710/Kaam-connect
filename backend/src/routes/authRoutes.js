@@ -1,9 +1,10 @@
 const express = require('express');
 const { z } = require('zod');
-const { otpLimiter } = require('../middleware/rateLimiter');
+const { otpLimiter,otpVerifyLimiter } = require('../middleware/rateLimiter');
 const { validate } = require('../middleware/validate');
-const { authenticate, authorize  } = require('../middleware/auth');
+const { authenticate, authorize } = require('../middleware/auth');
 const { uploadProfileImage } = require('../middleware/profileUpload');
+const { validateProfileImage } = require('../middleware/validateFileSignature');
 const authController = require('../controllers/authController');
 
 const router = express.Router();
@@ -19,18 +20,18 @@ const requestOtpSchema = z.object({
 
 const verifyOtpSchema = z.object({
   body: z.object({
-    phone: z.string().min(10),
-    otp: z.string().length(6),
-    fcmToken: z.string().optional(),
+    phone: z.string().regex(/^\+?[1-9]\d{9,14}$/, 'Valid mobile number required'),
+    otp: z.string().regex(/^\d{6}$/, 'OTP must contain exactly 6 digits'),
+    fcmToken: z.string().max(512).optional(),
   }),
 });
 
 router.post('/otp/request', otpLimiter, validate(requestOtpSchema), authController.requestLoginOtp);
-router.post('/otp/verify', validate(verifyOtpSchema), authController.verifyLoginOtp);
+router.post('/otp/verify', otpVerifyLimiter,validate(verifyOtpSchema), authController.verifyLoginOtp);
 router.post('/admin/login', authController.adminLogin);
 router.get('/me', authenticate, authController.getMe);
 router.patch('/me', authenticate, authController.updateProfile);
-router.patch('/me/profile-image', authenticate, authorize('admin'),uploadProfileImage.single('profileImage'), authController.uploadAdminProfileImage);
+router.patch('/me/profile-image', authenticate, authorize('admin'), uploadProfileImage.single('profileImage'), validateProfileImage, authController.uploadAdminProfileImage);
 
 
 module.exports = router;

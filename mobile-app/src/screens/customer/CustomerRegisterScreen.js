@@ -30,12 +30,12 @@ export default function CustomerRegisterScreen({ navigation }) {
       <Text style={styles.subtitle}>Book verified local workers with transparent hourly & daily pricing.</Text>
 
       <Text style={styles.label}>Full Name</Text>
-      <TextInput style={styles.input} value={name} onPressIn={undefined} onChangeText={setName} placeholder="e.g. Amit Verma" />
+      <TextInput style={styles.input} value={name} onPressIn={undefined} onChangeText={setName} placeholder="e.g. Aman Singh" />
 
       <Text style={styles.label}>Mobile Number</Text>
       <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+919876543210" />
 
-      <PrimaryButton title="Send Login OTP" onPress={handleSendOtp} loading={loading} />
+      <PrimaryButton title="Send Registration OTP" onPress={handleSendOtp} loading={loading} />
     </View>
   );
 }

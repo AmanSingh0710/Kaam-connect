@@ -42,7 +42,20 @@ async function requestLoginOtp(req, res, next) {
     user.loginOtpAttempts = 0;
     await user.save();
 
-    await sendSmsOtp(phone, otp, 'login');
+    try {
+      await sendSmsOtp(phone, otp, 'login');
+    } catch (smsError) {
+      user.loginOtpHash = undefined;
+      user.loginOtpExpiresAt = undefined;
+      user.loginOtpAttempts = 0;
+
+      await user.save();
+
+      return res.status(503).json({
+        success: false,
+        message: 'Unable to send OTP right now. Please try again later.',
+      });
+    }
 
     res.json({
       success: true,
@@ -70,6 +83,12 @@ async function verifyLoginOtp(req, res, next) {
     }
     if (user.loginOtpAttempts >= 5) {
       return res.status(429).json({ success: false, message: 'Too many failed OTP attempts. Request a new OTP.' });
+    }
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: 'Account is inactive. Please contact support.',
+      });
     }
 
     const isMatch = await verifyOtpHash(otp, user.loginOtpHash);
@@ -122,7 +141,7 @@ async function adminLogin(req, res, next) {
     res.json({
       success: true,
       token,
-      admin: { id: admin._id, name: admin.name, email: admin.email, role: admin.role,  profileImage: admin.profileImage || '', },
+      admin: { id: admin._id, name: admin.name, email: admin.email, role: admin.role, profileImage: admin.profileImage || '', },
     });
   } catch (err) {
     next(err);
@@ -130,7 +149,23 @@ async function adminLogin(req, res, next) {
 }
 
 async function getMe(req, res) {
-  res.json({ success: true, user: req.user });
+  const user = req.user;
+
+  return res.json({
+    success: true,
+    user: {
+      id: user._id,
+      name: user.name,
+      phone: user.phone,
+      email: user.email || '',
+      role: user.role,
+      profileImage: user.profileImage || '',
+      preferredLanguage: user.preferredLanguage,
+      isPhoneVerified: user.isPhoneVerified,
+      isActive: user.isActive,
+      createdAt: user.createdAt,
+    },
+  });
 }
 
 async function updateProfile(req, res, next) {

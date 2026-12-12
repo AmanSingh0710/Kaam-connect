@@ -1,7 +1,7 @@
 # KaamConnect Production Deployment & Testing Guide
 
 ## 1. Architecture Overview
-- **mobile-app/**: React Native (Expo SDK 51, JavaScript) — Customer & Labour dual-role mobile app
+- **mobile-app/**: React Native (Expo SDK 58, JavaScript) — Customer & Labour dual-role mobile app
 - **backend/**: Node.js, Express.js, Mongoose (MongoDB Atlas), Socket.IO, Firebase Cloud Messaging, JWT
 - **admin-dashboard/**: Next.js 14 (JavaScript App Router) — Operations, KYC, Commission & Dispute console
 
