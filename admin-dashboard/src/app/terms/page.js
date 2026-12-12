@@ -15,8 +15,7 @@ export const metadata = {
 };
 
 const LAST_UPDATED = 'December 12, 2026';
-const SUPPORT_EMAIL =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@yourdomain.com';
+const SUPPORT_EMAIL =process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'aman9628singh@gmail.com';
 
 const sections = [
   {
