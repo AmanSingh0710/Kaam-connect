@@ -31,10 +31,14 @@ async function createBooking(req, res, next) {
       estimatedTotal,
       platformFeeInr: 10,
       workAddress,
-      workCoordinates: {
-        type: 'Point',
-        coordinates: [Number(lng) || 77.209, Number(lat) || 28.6139],
-      },
+      ...(lat !== undefined && lng !== undefined
+        ? {
+            workCoordinates: {
+              type: 'Point',
+              coordinates: [Number(lng), Number(lat)],
+            },
+          }
+        : {}),
       jobDescription,
       bookingStatus: 'pending',
       commissionStatus: 'not_applicable',
@@ -101,7 +105,7 @@ async function rejectBooking(req, res, next) {
           rejectionReason: req.body.reason || 'Unavailable for requested slot',
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Pending booking not found' });

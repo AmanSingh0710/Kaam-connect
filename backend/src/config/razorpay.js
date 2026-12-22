@@ -1,14 +1,24 @@
 
 const Razorpay = require('razorpay');
 
-if (!process.env.RAZORPAY_KEY_ID ||
-    !process.env.RAZORPAY_KEY_SECRET) {
-  throw new Error('Razorpay credentials are missing');
+let razorpay;
+
+function getRazorpay() {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+  if (!keyId || !keySecret) {
+    throw new Error('Razorpay credentials are missing');
+  }
+
+  if (!razorpay) {
+    razorpay = new Razorpay({
+      key_id: keyId,
+      key_secret: keySecret,
+    });
+  }
+
+  return razorpay;
 }
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
-
-module.exports = razorpay;
+module.exports = { getRazorpay };

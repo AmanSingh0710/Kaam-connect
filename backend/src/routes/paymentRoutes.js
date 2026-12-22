@@ -7,10 +7,10 @@ const {
   verifyPayment,
 } = require('../controllers/paymentController');
 
-const authMiddleware = require('../middleware/authMiddleware');
+const { authenticate } = require('../middleware/auth');
 
-router.post('/create-order', authMiddleware, createOrder);
+router.post('/create-order', authenticate, createOrder);
 
-router.post('/verify', authMiddleware, verifyPayment);
+router.post('/verify', authenticate, verifyPayment);
 
 module.exports = router;

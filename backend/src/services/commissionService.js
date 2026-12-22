@@ -103,7 +103,7 @@ async function confirmBookingWithCommission({ bookingId, labourId }) {
         },
       },
       {
-        new: true,
+        returnDocument: 'after',
         session,
       }
     );
@@ -165,7 +165,7 @@ async function confirmBookingWithCommission({ bookingId, labourId }) {
         },
       },
       {
-        new: true,
+        returnDocument: 'after',
         session,
       }
     );
@@ -247,7 +247,7 @@ async function refundCommissionForBooking({ bookingId, reason }) {
         },
       },
       {
-        new: true,
+        returnDocument: 'after',
         session,
       }
     );
@@ -270,7 +270,7 @@ async function refundCommissionForBooking({ bookingId, reason }) {
         },
       },
       {
-        new: true,
+        returnDocument: 'after',
         upsert: true,
         session,
       }

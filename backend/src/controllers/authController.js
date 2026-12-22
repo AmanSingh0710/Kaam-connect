@@ -288,7 +288,7 @@ async function uploadAdminProfileImage(req, res, next) {
           profileImage: `/uploads/profiles/${req.file.filename}`,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!user) {

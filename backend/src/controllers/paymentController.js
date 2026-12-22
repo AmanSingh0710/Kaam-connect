@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const mongoose = require('mongoose');
-const razorpay = require('../config/razorpay');
+const { getRazorpay } = require('../config/razorpay');
 
 const Booking = require('../models/Booking');
 const Payment = require('../models/Payment');
@@ -27,6 +27,13 @@ exports.createOrder = async (req, res) => {
     }
 
     if (!KEY_ID || !KEY_SECRET) {
+      return sendError(res, 500, 'Payment configuration unavailable');
+    }
+
+    let razorpay;
+    try {
+      razorpay = getRazorpay();
+    } catch {
       return sendError(res, 500, 'Payment configuration unavailable');
     }
 
@@ -94,7 +101,7 @@ exports.createOrder = async (req, res) => {
           paymentStatus: 'payment_pending',
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!claimedBooking) {
@@ -196,6 +203,13 @@ exports.verifyPayment = async (req, res) => {
       return sendError(res, 500, 'Payment configuration unavailable');
     }
 
+    let razorpay;
+    try {
+      razorpay = getRazorpay();
+    } catch {
+      return sendError(res, 500, 'Payment configuration unavailable');
+    }
+
     const payment = await Payment.findOne({
       razorpayOrderId: razorpay_order_id,
       customerId: req.user._id,
@@ -267,7 +281,7 @@ exports.verifyPayment = async (req, res) => {
         },
       },
       {
-        new: true,
+        returnDocument: 'after',
         session,
       }
     );
@@ -290,7 +304,7 @@ exports.verifyPayment = async (req, res) => {
         },
       },
       {
-        new: true,
+        returnDocument: 'after',
         session,
       }
     );
@@ -407,7 +421,7 @@ exports.handleWebhook = async (req, res) => {
             verifiedAt: new Date(),
           },
         },
-        { new: true, session }
+        { returnDocument: 'after', session }
       );
 
       if (!updatedPayment) {
@@ -426,7 +440,7 @@ exports.handleWebhook = async (req, res) => {
             paymentStatus: 'paid_online',
           },
         },
-        { new: true, session }
+        { returnDocument: 'after', session }
       );
 
       if (!updatedBooking) {
@@ -445,7 +459,7 @@ exports.handleWebhook = async (req, res) => {
             status: 'failed',
           },
         },
-        { new: true, session }
+        { returnDocument: 'after', session }
       );
 
       if (updatedPayment) {

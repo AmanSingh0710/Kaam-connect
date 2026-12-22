@@ -270,7 +270,7 @@ async function upsertLabourProfile(req, res, next) {
       },
       {
         upsert: true,
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
         setDefaultsOnInsert: true,
       }
@@ -415,7 +415,7 @@ async function submitIdentityDocument(req, res, next) {
       },
       {
         upsert: true,
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
         setDefaultsOnInsert: true,
       }
@@ -471,7 +471,7 @@ async function toggleAvailability(req, res, next) {
         },
       },
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
       }
     );
@@ -665,7 +665,6 @@ async function searchNearbyLabourers(req, res, next) {
             averageRating: 1,
             totalReviews: 1,
             completedJobsCount: 1,
-            'location.address': 1,
             'location.city': 1,
             distanceKm: {
               $round: [{ $divide: ['$distanceMeters', 1000] }, 1],
@@ -700,6 +699,7 @@ async function searchNearbyLabourers(req, res, next) {
       total = await LabourProfile.countDocuments(query);
 
       profiles = await LabourProfile.find(query)
+        .select('-location.coordinates -location.address')
         .populate('userId', 'name profileImage')
         .sort({ averageRating: -1, totalReviews: -1 })
         .skip(skip)
@@ -744,7 +744,7 @@ async function getLabourPublicProfile(req, res, next) {
       isApproved: true,
     })
       .select(
-        'userId skills primaryCategory experience hourlyRate dailyRate bio location availability averageRating totalReviews completedJobsCount createdAt'
+        'userId skills primaryCategory experience hourlyRate dailyRate bio location.city availability averageRating totalReviews completedJobsCount createdAt'
       )
       .populate({
         path: 'userId',

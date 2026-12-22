@@ -36,7 +36,7 @@ const env = {
   jwtSecret: jwtSecret || 'local-development-secret-change-this',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
 
-  corsOrigin: corsOrigin.length ? corsOrigin : ['http://localhost:3000'],
+  corsOrigin,
 
   redisUrl: process.env.REDIS_URL || '',
   redisRequired: isProduction,

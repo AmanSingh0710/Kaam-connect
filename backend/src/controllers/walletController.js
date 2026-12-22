@@ -26,7 +26,7 @@ async function topupWallet(req, res, next) {
     const wallet = await Wallet.findOneAndUpdate(
       { userId: req.user._id },
       { $inc: { balance: amount, totalCredited: amount } },
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true }
     );
 
     const transaction = await Transaction.create({

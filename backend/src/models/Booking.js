@@ -15,8 +15,20 @@ const bookingSchema = new mongoose.Schema(
     commissionPayer: { type: String, enum: ['labour', 'customer'], default: 'customer' },
     workAddress: { type: String, required: true, trim: true },
     workCoordinates: {
-      type: { type: String, enum: ['Point'], default: 'Point' },
-      coordinates: { type: [Number], default: [77.209, 28.6139] },
+      type: { type: String, enum: ['Point'], default: undefined },
+      coordinates: {
+        type: [Number],
+        default: undefined,
+        validate: {
+          validator: value =>
+            Array.isArray(value) &&
+            value.length === 2 &&
+            value[0] >= -180 &&
+            value[0] <= 180 &&
+            value[1] >= -90 &&
+            value[1] <= 90,
+        },
+      },
     },
     jobDescription: { type: String, required: true, trim: true, maxlength: 1000 },
     bookingStatus: {

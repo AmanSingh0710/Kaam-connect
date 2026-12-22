@@ -35,6 +35,7 @@
   - Root Directory: `backend`
   - Build Command: `npm install`
   - Start Command: `npm start`
+  - Node.js: 22 or later (required by the production backend dependencies)
   - Set `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `SMS_PROVIDER_API_KEY`, `FIREBASE_*`, `GOOGLE_MAPS_API_KEY`.
 - **Admin Dashboard (Vercel)**:
   - Root Directory: `admin-dashboard`
@@ -46,6 +47,7 @@
   eas login
   eas build -p android --profile production
   ```
+  - The production EAS profile sets the public API and Socket.IO production URLs.
 
 ## 4. Commission & OTP Verification Test Suite
 Run `cd backend && npm test` to verify:

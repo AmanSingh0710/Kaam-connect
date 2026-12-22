@@ -133,7 +133,7 @@ async function cancelDeletion(req, res, next) {
           activeRequestKey: 1,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!request) {

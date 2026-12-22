@@ -16,9 +16,12 @@ const createBookingSchema = z.object({
     rateType: z.enum(['hourly', 'daily']),
     workAddress: z.string().min(5),
     jobDescription: z.string().min(5).max(1000),
-    lat: z.number().optional(),
-    lng: z.number().optional(),
-  }),
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+  }).refine(
+    ({ lat, lng }) => (lat === undefined) === (lng === undefined),
+    { message: 'Provide both coordinates', path: ['lat'] }
+  ),
 });
 
 router.get('/my', authenticate, bookingController.getMyBookings);

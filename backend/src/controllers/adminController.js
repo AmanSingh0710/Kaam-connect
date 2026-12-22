@@ -108,7 +108,7 @@ async function reviewVerification(req, res, next) {
           reviewedAt: new Date(),
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!verification) {
       return res.status(404).json({ success: false, message: 'Verification record not found' });
@@ -131,7 +131,7 @@ async function toggleUserSuspension(req, res, next) {
     const user = await User.findByIdAndUpdate(
       req.params.userId,
       { $set: { isSuspended: Boolean(isSuspended), suspensionReason: suspensionReason || '' } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
     res.json({ success: true, user });
@@ -169,7 +169,7 @@ async function resolveDispute(req, res, next) {
           resolvedAt: new Date(),
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!complaint) return res.status(404).json({ success: false, message: 'Dispute not found' });
 
@@ -193,7 +193,7 @@ async function getPlatformSettings(req, res, next) {
     if (!settings) {
       settings = {
         commissionAmountInr: 10,
-        commissionPayer: 'labour',
+        commissionPayer: 'customer',
         allowNegativeWallet: false,
       };
     }
@@ -210,6 +210,12 @@ async function getPlatformSettings(req, res, next) {
 async function updatePlatformSettings(req, res, next) {
   try {
     const { commissionAmountInr, commissionPayer, allowNegativeWallet } = req.body;
+    if (commissionPayer !== undefined && commissionPayer !== 'customer') {
+      return res.status(400).json({
+        success: false,
+        message: 'Commission payer must be customer',
+      });
+    }
     const settings = await PlatformSettings.findOneAndUpdate(
       { singletonKey: 'GLOBAL' },
       {
@@ -219,7 +225,7 @@ async function updatePlatformSettings(req, res, next) {
           ...(allowNegativeWallet !== undefined ? { allowNegativeWallet: Boolean(allowNegativeWallet) } : {}),
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     res.json({ success: true, settings });
   } catch (err) {
