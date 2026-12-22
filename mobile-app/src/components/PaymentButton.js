@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   TouchableOpacity,
   Text,
@@ -19,19 +19,28 @@ export default function PaymentButton({
   onPaymentSuccess,
 }) {
   const [loading, setLoading] = useState(false);
+  const paymentInProgress = useRef(false);
 
   const handlePayment = async () => {
+    if (paymentInProgress.current) return;
+
+    paymentInProgress.current = true;
     try {
       setLoading(true);
 
-      // Create order on backend
       const order = await createPaymentOrder(booking._id);
-
-      if (!order.success) {
-        throw new Error('Unable to create payment order');
+      if (
+        !order.success ||
+        typeof order.orderId !== 'string' ||
+        !Number.isSafeInteger(order.amount) ||
+        order.amount <= 0 ||
+        order.currency !== 'INR' ||
+        typeof order.keyId !== 'string' ||
+        !order.keyId
+      ) {
+        throw new Error('Invalid payment order response');
       }
 
-      // Open Razorpay checkout
       const result = await RazorpayCheckout.open({
         key: order.keyId,
         amount: String(order.amount),
@@ -44,37 +53,42 @@ export default function PaymentButton({
         },
       });
 
-      // Verify on backend
       const verification = await verifyPayment({
         razorpay_order_id: result.razorpay_order_id,
         razorpay_payment_id: result.razorpay_payment_id,
         razorpay_signature: result.razorpay_signature,
       });
 
-      if (verification.success) {
-        Alert.alert(
-          'Payment Successful',
-          'Your booking payment has been verified.'
-        );
-
-        onPaymentSuccess?.();
+      if (!verification.success || verification.paymentStatus !== 'paid_online') {
+        throw new Error('Payment verification is pending');
       }
+      Alert.alert(
+        'Payment Successful',
+        'Your booking payment has been verified.'
+      );
+      onPaymentSuccess?.();
 
     } catch (error) {
-      console.log('Payment error:', error);
-
+      const description = typeof error?.description === 'string' ? error.description : '';
+      const message =
+        error?.response?.data?.message ||
+        (description.toLowerCase().includes('cancel')
+          ? 'Checkout was cancelled.'
+          : 'Payment could not be confirmed.');
       Alert.alert(
         'Payment Status',
-        'Payment could not be confirmed. Please refresh your booking status before trying again.'
+        `${message}\n\nIf money was deducted, refresh the booking status before trying again.`
       );
 
     } finally {
+      paymentInProgress.current = false;
       setLoading(false);
     }
   };
 
   if (
-    booking.bookingStatus !== 'accepted' ||
+    booking.bookingStatus !== 'confirmed' ||
+    booking.commissionStatus !== 'charged' ||
     booking.paymentStatus !== 'unpaid'
   ) {
     return null;
@@ -100,8 +114,7 @@ export default function PaymentButton({
           fontWeight: '700',
           fontSize: 16,
         }}>
-          Pay ₹{Number(booking.estimatedTotal) +
-            Number(booking.platformFeeInr || 10)}
+          Pay ₹{Number(booking.estimatedTotal)}
         </Text>
       )}
     </TouchableOpacity>

@@ -1,45 +1,99 @@
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AppState,
   View,
   Text,
   ScrollView,
   StyleSheet,
   Alert,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 
 import RazorpayCheckout from 'react-native-razorpay';
 
 import PrimaryButton from '../../components/PrimaryButton';
 import { COLORS } from '../../utils/constants';
 import api from '../../services/api';
+import {
+  createPaymentOrder,
+  verifyPayment,
+} from '../../services/paymentService';
 
 export default function BookingDetailsScreen({ route, navigation }) {
   const [booking, setBooking] = useState(route.params.booking);
   const [processing, setProcessing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState('');
+  const [checkoutCancelled, setCheckoutCancelled] = useState(false);
+  const paymentInProgress = useRef(false);
+
+  const refreshBooking = useCallback(async () => {
+    setRefreshing(true);
+    setRefreshError('');
+    try {
+      const response = await api.get('/bookings/my');
+      const latestBooking = response.data.bookings?.find(
+        (item) => item._id === route.params.booking._id
+      );
+      if (!latestBooking) {
+        throw new Error('Booking was not found in the customer account.');
+      }
+      setBooking(latestBooking);
+      if (latestBooking.paymentStatus !== 'payment_pending') {
+        setCheckoutCancelled(false);
+      }
+      return latestBooking;
+    } catch {
+      setRefreshError('Unable to refresh booking status. Check your connection and try again.');
+      return null;
+    } finally {
+      setRefreshing(false);
+    }
+  }, [route.params.booking._id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshBooking();
+    }, [refreshBooking])
+  );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void refreshBooking();
+      }
+    });
+    return () => subscription.remove();
+  }, [refreshBooking]);
 
   async function handlePayment() {
-    if (processing) return;
+    if (paymentInProgress.current) return;
 
+    paymentInProgress.current = true;
     try {
       setProcessing(true);
 
       // Step 1: Create Razorpay order through backend.
-      const orderResponse = await api.post(
-        '/payments/create-order',
-        {
-          bookingId: booking._id,
-        }
-      );
-
+      const orderResponse = await createPaymentOrder(booking._id);
       const {
+        success,
         orderId,
         amount,
         currency,
         keyId,
-      } = orderResponse.data;
+      } = orderResponse;
 
-      if (!orderId || !amount || !keyId) {
+      if (
+        !success ||
+        typeof orderId !== 'string' ||
+        !orderId ||
+        !Number.isSafeInteger(amount) ||
+        amount <= 0 ||
+        currency !== 'INR' ||
+        typeof keyId !== 'string' ||
+        !keyId
+      ) {
         throw new Error('Invalid payment order response');
       }
 
@@ -53,7 +107,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
         description: 'KaamConnect Worker Service Charge',
         currency,
         key: keyId,
-        amount,
+        amount: String(amount),
         order_id: orderId,
         name: 'KaamConnect',
         theme: {
@@ -64,16 +118,16 @@ export default function BookingDetailsScreen({ route, navigation }) {
       const razorpayResponse = await RazorpayCheckout.open(options);
 
       // Step 3: Verify payment on backend.
-      const verificationResponse = await api.post(
-        '/payments/verify',
-        {
-          razorpay_order_id: razorpayResponse.razorpay_order_id,
-          razorpay_payment_id: razorpayResponse.razorpay_payment_id,
-          razorpay_signature: razorpayResponse.razorpay_signature,
-        }
-      );
+      const verificationResponse = await verifyPayment({
+        razorpay_order_id: razorpayResponse.razorpay_order_id,
+        razorpay_payment_id: razorpayResponse.razorpay_payment_id,
+        razorpay_signature: razorpayResponse.razorpay_signature,
+      });
 
-      if (!verificationResponse.data.success) {
+      if (
+        !verificationResponse.success ||
+        verificationResponse.paymentStatus !== 'paid_online'
+      ) {
         throw new Error('Payment verification is pending');
       }
 
@@ -82,6 +136,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
         ...previous,
         paymentStatus: 'paid_online',
       }));
+      setCheckoutCancelled(false);
 
       Alert.alert(
         'Payment Successful',
@@ -94,19 +149,20 @@ export default function BookingDetailsScreen({ route, navigation }) {
         ]
       );
     } catch (error) {
-      console.error('KaamConnect payment error:', error);
-
+      const description = typeof error?.description === 'string' ? error.description : '';
+      const wasCancelled = /cancel/i.test(description);
+      setCheckoutCancelled(wasCancelled);
       const message =
         error?.response?.data?.message ||
-        error?.description ||
-        error?.message ||
-        'Payment could not be completed.';
+        (wasCancelled ? 'Checkout was cancelled.' : 'Payment could not be completed.');
 
       Alert.alert(
         'Payment Status',
         `${message}\n\nIf money was deducted, please do not pay again until the payment status is checked.`
       );
+      await refreshBooking();
     } finally {
+      paymentInProgress.current = false;
       setProcessing(false);
     }
   }
@@ -133,9 +189,8 @@ export default function BookingDetailsScreen({ route, navigation }) {
   const canPay =
     booking.bookingStatus === 'confirmed' &&
     booking.commissionStatus === 'charged' &&
-    ['unpaid', 'payment_pending'].includes(
-      booking.paymentStatus
-    );
+    (booking.paymentStatus === 'unpaid' ||
+      (booking.paymentStatus === 'payment_pending' && checkoutCancelled));
 
   return (
     <ScrollView style={styles.container}>
@@ -176,11 +231,37 @@ export default function BookingDetailsScreen({ route, navigation }) {
 
       {canPay && (
         <PrimaryButton
-          title={processing ? 'Processing Payment...' : 'Pay Now'}
+          title={
+            processing
+              ? 'Processing Payment...'
+              : checkoutCancelled
+                ? 'Retry Payment'
+                : 'Pay Now'
+          }
           onPress={handlePayment}
+          loading={processing}
+          disabled={processing || refreshing}
           style={{ marginBottom: 10 }}
         />
       )}
+
+      {booking.paymentStatus === 'payment_pending' && (
+        <>
+          <Text style={styles.pendingText}>
+            Payment status is being checked. Refresh before trying again.
+          </Text>
+          <PrimaryButton
+            title={refreshing ? 'Refreshing...' : 'Refresh Payment Status'}
+            onPress={refreshBooking}
+            loading={refreshing}
+            disabled={processing}
+            variant="secondary"
+            style={{ marginBottom: 10 }}
+          />
+        </>
+      )}
+
+      {refreshError ? <Text style={styles.errorText}>{refreshError}</Text> : null}
 
       {booking.paymentStatus === 'paid_online' && (
         <View style={styles.successBox}>
@@ -280,6 +361,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.muted,
     marginTop: 6,
+  },
+
+  pendingText: {
+    fontSize: 13,
+    color: COLORS.muted,
+    marginBottom: 8,
+  },
+
+  errorText: {
+    color: COLORS.danger,
+    marginBottom: 12,
   },
 
   successBox: {
