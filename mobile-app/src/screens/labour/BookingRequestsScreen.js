@@ -28,7 +28,7 @@ export default function BookingRequestsScreen({ navigation }) {
       if (err.code === 'INSUFFICIENT_WALLET_BALANCE') {
         Alert.alert('Wallet Recharge Needed', err.message, [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Add ₹100 to Wallet', onPress: () => navigation.navigate('EarningsDashboard') },
+          { text: 'Add ₹100 to Wallet', onPress: () => navigation.navigate('Earnings') },
         ]);
       } else {
         Alert.alert('Error', err.message);

@@ -49,13 +49,13 @@ export default function LabourDashboardScreen({ navigation }) {
         <Text style={styles.walletLabel}>Platform Wallet Balance</Text>
         <Text style={styles.walletValue}>₹{walletBalance}</Text>
         <Text style={styles.walletHint}>₹10 is deducted per accepted booking</Text>
-        <TouchableOpacity onPress={() => navigation.navigate('EarningsDashboard')} style={styles.topupBtn}>
+        <TouchableOpacity onPress={() => navigation.navigate('Earnings')} style={styles.topupBtn}>
           <Text style={styles.topupText}>Manage Wallet & Top Up</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.statsRow}>
-        <TouchableOpacity style={styles.statCard} onPress={() => navigation.navigate('BookingRequests')}>
+        <TouchableOpacity style={styles.statCard} onPress={() => navigation.navigate('Requests')}>
           <Text style={styles.statNum}>{pendingCount}</Text>
           <Text style={styles.statLabel}>New Requests</Text>
         </TouchableOpacity>

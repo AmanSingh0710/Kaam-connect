@@ -13,6 +13,11 @@
     },
     "production": {
       "autoIncrement": true,
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://kaam-connect-pn7j.onrender.com/api",
+        "EXPO_PUBLIC_SOCKET_URL": "https://kaam-connect-pn7j.onrender.com"
+      },
       "android": {
         "buildType": "app-bundle"
       }

@@ -100,58 +100,6 @@ function InvalidRoleScreen() {
 export default function RootNavigator() {
   const { user, loading, authError, sessionCheckFailed, restoreSession, } = useAuth();
 
-  //GUEST MODE: If the app is in development mode, allow access to all screens without authentication
-  if (__DEV__) {
-    return (
-      <NavigationContainer>
-        <Stack.Navigator screenOptions={ROOT_SCREEN_OPTIONS}>
-          <Stack.Screen
-            name="CustomerTabs"
-            component={CustomerTabs}
-            options={{ headerShown: false }}
-          />
-
-          <Stack.Screen
-            name="CategorySelect"
-            component={CategorySelectScreen}
-            options={{ title: 'Categories' }}
-          />
-
-          <Stack.Screen
-            name="NearbyLabourers"
-            component={NearbyLabourersScreen}
-            options={{ title: 'Nearby Workers' }}
-          />
-
-          <Stack.Screen
-            name="SearchFilter"
-            component={SearchFilterScreen}
-            options={{ title: 'Filters' }}
-          />
-
-          <Stack.Screen
-            name="LabourProfile"
-            component={LabourProfileScreen}
-            options={{ title: 'Worker Profile' }}
-          />
-
-          <Stack.Screen
-            name="BookingForm"
-            component={BookingFormScreen}
-            options={{ title: 'Book Worker' }}
-          />
-
-          <Stack.Screen
-            name="HelpSupport"
-            component={HelpSupportScreen}
-            options={{ title: 'Help & Support' }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
-    );
-  }
-  //
-
   if (sessionCheckFailed) {
     return (
       <View style={invalidStyles.container}>

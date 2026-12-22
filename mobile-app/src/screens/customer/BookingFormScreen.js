@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert } from 'react-native';
+import * as Location from 'expo-location';
 import PrimaryButton from '../../components/PrimaryButton';
 import { COLORS } from '../../utils/constants';
 import api from '../../services/api';
@@ -7,7 +8,12 @@ import api from '../../services/api';
 export default function BookingFormScreen({ route, navigation }) {
   const { worker } = route.params;
   const [rateType, setRateType] = useState('hourly');
-  const [bookingDate, setBookingDate] = useState('2026-12-10');
+  const [bookingDate, setBookingDate] = useState(() => {
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${today.getFullYear()}-${month}-${day}`;
+  });
   const [startTime, setStartTime] = useState('10:00 AM');
   const [duration, setDuration] = useState('3');
   const [workAddress, setWorkAddress] = useState('');
@@ -22,6 +28,26 @@ export default function BookingFormScreen({ route, navigation }) {
       return Alert.alert('Incomplete Form', 'Please enter full work address and job description.');
     }
     setLoading(true);
+    let location = {};
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status === 'granted') {
+        try {
+          const position = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+          location = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          };
+        } catch (locationError) {
+          console.warn('Unable to get device location; using the entered work address.', locationError.message);
+        }
+      }
+    } catch (permissionError) {
+      console.warn('Location permission unavailable; using the entered work address.', permissionError.message);
+    }
+
     try {
       const res = await api.post('/bookings', {
         labourId: worker.userId?._id || worker.userId,
@@ -32,6 +58,7 @@ export default function BookingFormScreen({ route, navigation }) {
         rateType,
         workAddress: workAddress.trim(),
         jobDescription: jobDescription.trim(),
+        ...location,
       });
       navigation.replace('BookingConfirmation', { booking: res.data.booking, worker });
     } catch (err) {
@@ -85,6 +112,7 @@ export default function BookingFormScreen({ route, navigation }) {
       <View style={styles.summary}>
         <Text style={styles.summaryText}>Estimated Worker Charge: ₹{estimatedTotal}</Text>
         <Text style={styles.summarySub}>Platform fee (₹10) is billed only when the worker accepts.</Text>
+        <Text style={styles.summarySub}>Location is optional; your entered work address is used if you decline.</Text>
       </View>
 
       <PrimaryButton title="Send Booking Request" onPress={handleSubmit} loading={loading} />
