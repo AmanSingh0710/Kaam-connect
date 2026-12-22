@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 
 const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
+  process.env.NEXT_PUBLIC_API_URL ||
+  'https://kaam-connect-pn7j.onrender.com/api'
 ).replace(/\/api\/?$/, '');
 
 export default function SettingsPage() {
@@ -42,7 +43,7 @@ export default function SettingsPage() {
 
   // Commission settings
   const [commissionAmountInr, setCommissionAmountInr] = useState('10');
-  const [commissionPayer, setCommissionPayer] = useState('labour');
+  const [commissionPayer, setCommissionPayer] = useState('customer');
 
   // UI states
   const [loading, setLoading] = useState(false);

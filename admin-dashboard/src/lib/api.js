@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  'https://kaam-connect-pn7j.onrender.com/api';
 
 const adminApi = axios.create({ baseURL: API_URL, timeout: 15000 });
 
