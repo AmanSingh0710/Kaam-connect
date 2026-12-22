@@ -56,6 +56,8 @@ app.use(cors({
   credentials: false,
 }));
 
+app.use('/api', apiLimiter);
+
 app.post('/api/payments/webhook',
   express.raw({ type: 'application/json' }),
   handleWebhook
@@ -117,9 +119,6 @@ app.use('/uploads/profiles', express.static( path.resolve(__dirname, 'uploads/pr
     }
   )
 );
-
-// Global API rate limiter
-app.use('/api', apiLimiter);
 
 // Existing API routes
 app.use('/api/auth', authRoutes);

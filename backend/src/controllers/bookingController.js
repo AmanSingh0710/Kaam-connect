@@ -1,4 +1,5 @@
 const Booking = require('../models/Booking');
+const Payment = require('../models/Payment');
 const LabourProfile = require('../models/LabourProfile');
 const User = require('../models/User');
 const env = require('../config/env');
@@ -128,18 +129,45 @@ async function rejectBooking(req, res, next) {
 
 async function cancelBooking(req, res, next) {
   try {
-    const booking = await Booking.findOne({ _id: req.params.id, customerId: req.user._id });
-    if (!booking) {
-      return res.status(404).json({ success: false, message: 'Booking not found' });
-    }
-    if (['completed', 'cancelled', 'rejected'].includes(booking.bookingStatus)) {
-      return res.status(409).json({ success: false, message: 'Booking cannot be cancelled in current state' });
+    const activePayment = await Payment.exists({
+      bookingId: req.params.id,
+      customerId: req.user._id,
+      status: { $in: ['created', 'authorized'] },
+    });
+    if (activePayment) {
+      return res.status(409).json({
+        success: false,
+        message: 'Payment is being processed. Please check payment status before cancelling.',
+      });
     }
 
-    booking.bookingStatus = 'cancelled';
-    booking.cancellationReason = req.body.reason || 'Cancelled by customer';
-    booking.canCall = false;
-    await booking.save();
+    const booking = await Booking.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        customerId: req.user._id,
+        bookingStatus: { $nin: ['completed', 'cancelled', 'rejected'] },
+        paymentStatus: { $nin: ['payment_pending', 'paid_online'] },
+      },
+      {
+        $set: {
+          bookingStatus: 'cancelled',
+          cancellationReason: req.body.reason || 'Cancelled by customer',
+          canCall: false,
+        },
+      },
+      { returnDocument: 'after' }
+    );
+
+    if (!booking) {
+      const existingBooking = await Booking.exists({
+        _id: req.params.id,
+        customerId: req.user._id,
+      });
+      if (!existingBooking) {
+        return res.status(404).json({ success: false, message: 'Booking not found' });
+      }
+      return res.status(409).json({ success: false, message: 'Booking cannot be cancelled in current state' });
+    }
 
     res.json({
       success: true,

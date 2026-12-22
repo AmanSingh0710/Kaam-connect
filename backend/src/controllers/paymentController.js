@@ -22,7 +22,10 @@ exports.createOrder = async (req, res) => {
     const { bookingId } = req.body;
     const customerId = req.user._id;
 
-    if (!mongoose.Types.ObjectId.isValid(bookingId)) {
+    if (
+      typeof bookingId !== 'string' ||
+      !mongoose.Types.ObjectId.isValid(bookingId)
+    ) {
       return sendError(res, 400, 'Invalid booking ID');
     }
 
@@ -156,7 +159,7 @@ exports.createOrder = async (req, res) => {
       keyId: KEY_ID,
     });
   } catch (error) {
-    console.error('Create Razorpay order:', error);
+    console.error('Create Razorpay order failed:', error.name);
 
     // Release the booking lock if order creation failed.
     if (claimedBookingId) {
@@ -173,7 +176,7 @@ exports.createOrder = async (req, res) => {
           }
         );
       } catch (releaseError) {
-        console.error('Payment lock release failed:', releaseError);
+        console.error('Payment lock release failed:', releaseError.name);
       }
     }
 
@@ -192,9 +195,13 @@ exports.verifyPayment = async (req, res) => {
     } = req.body;
 
     if (
+      typeof razorpay_order_id !== 'string' ||
       !razorpay_order_id ||
+      razorpay_order_id.length > 128 ||
+      typeof razorpay_payment_id !== 'string' ||
       !razorpay_payment_id ||
-      !razorpay_signature
+      razorpay_payment_id.length > 128 ||
+      typeof razorpay_signature !== 'string'
     ) {
       return sendError(res, 400, 'Payment details are incomplete');
     }
@@ -224,6 +231,7 @@ exports.verifyPayment = async (req, res) => {
         return res.json({
           success: true,
           message: 'Payment already verified',
+          paymentStatus: 'paid_online',
         });
       }
 
@@ -326,7 +334,7 @@ exports.verifyPayment = async (req, res) => {
       await session.abortTransaction();
     }
 
-    console.error('Verify Razorpay payment:', error);
+    console.error('Verify Razorpay payment failed:', error.name);
 
     return sendError(
       res,
@@ -486,7 +494,7 @@ exports.handleWebhook = async (req, res) => {
       await session.abortTransaction();
     }
 
-    console.error('Razorpay webhook error:', error);
+    console.error('Razorpay webhook failed:', error.name);
 
     return res.status(500).json({ success: false });
   } finally {
