@@ -65,15 +65,11 @@ async function getDashboardStats(_req, res, next) {
 
 async function listPendingVerifications(_req, res, next) {
   try {
-    const items = await IdentityVerification.find()
-      .populate('labourId', 'name phone createdAt')
-      .sort({ createdAt: -1 })
-      .lean();
+    const items = await IdentityVerification.find({ verificationStatus: 'pending' }).populate('labourId', 'name phone createdAt').sort({ createdAt: -1 }).lean();
     res.json({ success: true, verifications: items });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 }
+
 
 async function streamVerificationDocument(req, res, next) {
   try {
