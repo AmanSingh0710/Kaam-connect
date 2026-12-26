@@ -19,10 +19,7 @@ import {
   Settings,
 } from 'lucide-react';
 
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL ||
-  'https://kaam-connect-pn7j.onrender.com/api'
-).replace(/\/api\/?$/, '');
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ||'https://kaam-connect-pn7j.onrender.com/api').replace(/\/api\/?$/, '');
 
 export default function SettingsPage() {
   // Admin profile

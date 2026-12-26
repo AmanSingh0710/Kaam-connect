@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import {View,Text,TextInput,StyleSheet,Alert,} from 'react-native';
+import { View, Text, TextInput, StyleSheet, Alert, } from 'react-native';
 
 import PrimaryButton from '../../components/PrimaryButton';
 import { COLORS } from '../../utils/constants';
@@ -11,7 +11,6 @@ import { registerForPushNotificationsAsync } from '../../services/notifications'
 export default function OtpVerifyScreen({ route }) {
   const { phone, role, devOtp } = route.params || {};
   const { signInWithSession } = useAuth();
-  const { token, user } = response.data || {};
 
   const [otp, setOtp] = useState(__DEV__ ? (devOtp || '') : '');
   const [loading, setLoading] = useState(false);
@@ -33,13 +32,20 @@ export default function OtpVerifyScreen({ route }) {
       // Notifications must not block authentication.
       try {
         fcmToken = await registerForPushNotificationsAsync();
-      } catch (notificationError) {console.warn(
+      } catch (notificationError) {
+        console.warn(
           'Push notification registration failed:',
           notificationError.message
         );
       }
 
-      const res = await api.post('/auth/otp/verify', {phone,otp: otp.trim(),fcmToken,});
+      const payload = { phone: String(phone).trim(), otp: otp.trim(), };
+
+      if (typeof fcmToken === 'string' && fcmToken.trim()) {
+        payload.fcmToken = fcmToken.trim();
+      }
+
+      const res = await api.post('/auth/otp/verify', payload);
 
       const { token, user } = res.data || {};
 
@@ -60,8 +66,8 @@ export default function OtpVerifyScreen({ route }) {
       Alert.alert(
         'Verification Failed',
         err.response?.data?.message ||
-          err.message ||
-          'Unable to verify OTP.'
+        err.message ||
+        'Unable to verify OTP.'
       );
     } finally {
       setLoading(false);
