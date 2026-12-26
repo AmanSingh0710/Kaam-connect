@@ -3,6 +3,8 @@ const bcrypt = require('bcryptjs');
 const env = require('../config/env');
 const User = require('../models/User');
 const Wallet = require('../models/Wallet');
+const cloudinary = require('../config/cloudinary');
+const { Readable } = require('stream');
 const { generateNumericOtp, hashOtp, verifyOtpHash, sendSmsOtp } = require('../services/otpService');
 
 function signToken(user) {
@@ -264,54 +266,21 @@ async function updateProfile(req, res, next) {
   }
 }
 
-
 async function uploadAdminProfileImage(req, res, next) {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({
-        success: false,
-        message: 'Admin access required',
-      });
-    }
-
-    if (!req.file) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please select an image',
-      });
-    }
-
-    const user = await User.findByIdAndUpdate(
-      req.user._id,
-      {
-        $set: {
-          profileImage: `/uploads/profiles/${req.file.filename}`,
-        },
-      },
-      { returnDocument: 'after' }
-    );
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'Admin not found',
-      });
-    }
-
-    res.json({
-      success: true,
-      message: 'Profile picture updated successfully',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        profileImage: user.profileImage,
-      },
+    if (req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Admin access required' });
+    if (!req.file || !req.file.buffer) return res.status(400).json({ success: false, message: 'Please select an image' });
+    const user = await User.findById(req.user._id);
+    if (!user || user.role !== 'admin') return res.status(404).json({ success: false, message: 'Admin not found' });
+    const uploadResult = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream({ folder: 'kaamconnect/admin-profiles', public_id: `admin_${user._id}`, resource_type: 'image', overwrite: true, invalidate: true, transformation: [{ width: 500, height: 500, crop: 'fill', gravity: 'face' }, { quality: 'auto', fetch_format: 'auto' }] }, (error, result) => { if (error) return reject(error); resolve(result); });
+      Readable.from(req.file.buffer).pipe(uploadStream);
     });
-  } catch (err) {
-    next(err);
-  }
+    if (!uploadResult || !uploadResult.secure_url) throw new Error('Cloudinary image upload failed');
+    user.profileImage = uploadResult.secure_url;
+    await user.save();
+    return res.json({ success: true, message: 'Admin profile picture updated successfully', user: { id: user._id, name: user.name, email: user.email, role: user.role, profileImage: user.profileImage } });
+  } catch (err) { next(err); }
 }
 
 
