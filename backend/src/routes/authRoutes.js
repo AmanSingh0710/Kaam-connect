@@ -30,8 +30,9 @@ router.post('/otp/request', otpLimiter, validate(requestOtpSchema), authControll
 router.post('/otp/verify', otpVerifyLimiter,validate(verifyOtpSchema), authController.verifyLoginOtp);
 router.post('/admin/login', authController.adminLogin);
 router.get('/me', authenticate, authController.getMe);
-router.patch('/me', authenticate, authController.updateProfile);
+router.patch('/me', authenticate, validate(updateProfileSchema), authController.updateProfile);
 router.patch('/me/profile-image', authenticate, authorize('admin'), uploadProfileImage.single('profileImage'), validateProfileImage, authController.uploadAdminProfileImage);
+router.patch('/me/profile-image', authenticate, uploadProfileImage.single('profileImage'), validateProfileImage, authController.uploadProfileImage);
 
 
 module.exports = router;

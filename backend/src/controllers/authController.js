@@ -170,102 +170,6 @@ async function getMe(req, res) {
   });
 }
 
-async function updateProfile(req, res, next) {
-  try {
-    const { name, email, profileImage, currentPassword, newPassword } = req.body;
-    const user = await User.findById(req.user._id).select('+passwordHash');
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'Admin not found',
-      });
-    }
-
-    if (name !== undefined) {
-      if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 100) {
-        return res.status(400).json({
-          success: false,
-          message: 'Name must be between 2 and 100 characters',
-        });
-      }
-      user.name = name.trim();
-    }
-
-    if (email !== undefined) {
-      const normalizedEmail = String(email).trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-        return res.status(400).json({
-          success: false,
-          message: 'Valid email is required',
-        });
-      }
-
-      const existingEmail = await User.findOne({
-        email: normalizedEmail,
-        _id: { $ne: user._id },
-      });
-      if (existingEmail) {
-        return res.status(409).json({
-          success: false,
-          message: 'Email is already registered',
-        });
-      }
-
-      user.email = normalizedEmail;
-    }
-
-    if (profileImage !== undefined) {
-      user.profileImage = profileImage;
-    }
-
-    if (newPassword) {
-      if (!currentPassword || !user.passwordHash) {
-        return res.status(400).json({
-          success: false,
-          message: 'Current password is required',
-        });
-      }
-
-      const validPassword = await bcrypt.compare(
-        currentPassword,
-        user.passwordHash
-      );
-      if (!validPassword) {
-        return res.status(401).json({
-          success: false,
-          message: 'Current password is incorrect',
-        });
-      }
-
-      if (String(newPassword).length < 8) {
-        return res.status(400).json({
-          success: false,
-          message: 'New password must be at least 8 characters',
-        });
-      }
-
-      user.passwordHash = await bcrypt.hash(newPassword, 12);
-    }
-
-    await user.save();
-
-    res.json({
-      success: true,
-      message: 'Profile updated successfully',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        profileImage: user.profileImage,
-      },
-    });
-  } catch (err) {
-    next(err);
-  }
-}
-
 async function uploadAdminProfileImage(req, res, next) {
   try {
     if (req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Admin access required' });
@@ -283,5 +187,94 @@ async function uploadAdminProfileImage(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function updateProfile(req, res, next) {
+  try {
+    const { name, email, currentPassword, newPassword } = req.body;
+    const user = await User.findById(req.user._id).select('+passwordHash');
+    if (!user || !user.isActive || user.isSuspended) {
+      return res.status(403).json({ success: false, message: 'Account is unavailable.' });
+    }
+    if (name !== undefined) {
+      const trimmedName = typeof name === 'string' ? name.trim() : '';
+      if (typeof name !== 'string' || trimmedName.length < 2 || trimmedName.length > 100) {
+        return res.status(400).json({ success: false, message: 'Name must contain 2 to 100 characters.' });
+      }
+      user.name = trimmedName;
+    }
+    if (email !== undefined) {
+      if (typeof email !== 'string') return res.status(400).json({ success: false, message: 'Invalid email.' });
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail) {
+        user.email = undefined;
+      } else {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+          return res.status(400).json({ success: false, message: 'Valid email is required.' });
+        }
+        const existingEmail = await User.findOne({ email: normalizedEmail, _id: { $ne: user._id } });
+        if (existingEmail) return res.status(409).json({ success: false, message: 'Email is already registered.' });
+        user.email = normalizedEmail;
+      }
+    }
+    if (newPassword !== undefined && newPassword !== '') {
+      if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 128) {
+        return res.status(400).json({ success: false, message: 'Password must contain 8 to 128 characters.' });
+      }
+      if (user.passwordHash) {
+        if (!currentPassword) return res.status(400).json({ success: false, message: 'Current password is required.' });
+        const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+        if (!valid) return res.status(401).json({ success: false, message: 'Current password is incorrect.' });
+      }
+      user.passwordHash = await bcrypt.hash(newPassword, 12);
+    }
+    await user.save();
+    return res.json({
+      success: true,
+      message: 'Profile updated successfully.',
+      user: { id: user._id, name: user.name, phone: user.phone, email: user.email || '', role: user.role, profileImage: user.profileImage || '', preferredLanguage: user.preferredLanguage, isPhoneVerified: user.isPhoneVerified }
+    });
+  } catch (err) { next(err); }
+}
 
-module.exports = { requestLoginOtp, verifyLoginOtp, adminLogin, getMe, updateProfile, uploadAdminProfileImage };
+async function uploadProfileImage(req, res, next) {
+  try {
+    if (!req.user || !['customer', 'labour', 'admin'].includes(req.user.role)) {
+      return res.status(403).json({ success: false, message: 'Unauthorized profile upload.' });
+    }
+    if (!req.file?.buffer) {
+      return res.status(400).json({ success: false, message: 'Please select a valid profile image.' });
+    }
+    const user = await User.findById(req.user._id);
+    if (!user || !user.isActive || user.isSuspended) {
+      return res.status(403).json({ success: false, message: 'Account is unavailable.' });
+    }
+    const folder = `kaamconnect/${user.role}-profiles`;
+    const uploadResult = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder,
+          public_id: `user_${user._id}`,
+          resource_type: 'image',
+          overwrite: true,
+          invalidate: true,
+          allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+          transformation: [
+            { width: 500, height: 500, crop: 'fill', gravity: 'face' },
+            { quality: 'auto', fetch_format: 'auto' }
+          ]
+        },
+        (error, result) => { if (error) return reject(error); resolve(result); }
+      );
+      Readable.from(req.file.buffer).pipe(uploadStream);
+    });
+    if (!uploadResult?.secure_url) throw new Error('Cloudinary upload failed.');
+    user.profileImage = uploadResult.secure_url;
+    await user.save();
+    return res.json({
+      success: true,
+      message: 'Profile picture updated successfully.',
+      user: { id: user._id, name: user.name, phone: user.phone, email: user.email || '', role: user.role, profileImage: user.profileImage }
+    });
+  } catch (err) { next(err); }
+}
+
+module.exports = { requestLoginOtp, verifyLoginOtp, adminLogin, getMe, updateProfile, uploadAdminProfileImage, uploadProfileImage };
