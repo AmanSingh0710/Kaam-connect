@@ -44,26 +44,49 @@ async function requestLoginOtp(req, res, next) {
     user.loginOtpAttempts = 0;
     await user.save();
 
-    try {
-      await sendSmsOtp(phone, otp, 'login');
-    } catch (smsError) {
-      user.loginOtpHash = undefined;
-      user.loginOtpExpiresAt = undefined;
-      user.loginOtpAttempts = 0;
+    // try {
+    //   await sendSmsOtp(phone, otp, 'login');
+    // } catch (smsError) {
+    //   user.loginOtpHash = undefined;
+    //   user.loginOtpExpiresAt = undefined;
+    //   user.loginOtpAttempts = 0;
 
-      await user.save();
+    //   await user.save();
 
-      return res.status(503).json({
-        success: false,
-        message: 'Unable to send OTP right now. Please try again later.',
+    //   return res.status(503).json({
+    //     success: false,
+    //     message: 'Unable to send OTP right now. Please try again later.',
+    //   });
+    // }
+
+    if (env.nodeEnv === 'development') {
+      console.log('[DEV OTP - LOGIN]', {
+        phone,
+        otp,
       });
+    } else {
+      try {
+        await sendSmsOtp(phone, otp, 'login');
+      } catch (smsError) {
+        user.loginOtpHash = undefined;
+        user.loginOtpExpiresAt = undefined;
+        user.loginOtpAttempts = 0;
+
+        await user.save();
+
+        return res.status(503).json({
+          success: false,
+          message: 'Unable to send OTP right now. Please try again later.',
+        });
+      }
     }
 
     res.json({
       success: true,
       message: 'Login OTP sent successfully',
       expiresInMinutes: env.otpExpiryMinutes,
-      devOtp: env.nodeEnv !== 'production' ? otp : undefined,
+      devOtp: env.nodeEnv === 'development' ? otp : undefined,
+      // devOtp: env.nodeEnv !== 'production' ? otp : undefined,
     });
   } catch (err) {
     next(err);

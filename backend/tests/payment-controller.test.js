@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const Booking = require('../src/models/Booking');
 const Payment = require('../src/models/Payment');
+const WalletTopup = require('../src/models/WalletTopup');
 
 process.env.RAZORPAY_KEY_ID = 'rzp_test_public_key';
 process.env.RAZORPAY_KEY_SECRET = 'test_private_key';
@@ -31,6 +32,10 @@ function stub(target, name, implementation) {
   }
   target[name] = implementation;
 }
+
+test.beforeEach(() => {
+  stub(WalletTopup, 'findOne', async () => null);
+});
 
 test.afterEach(() => {
   for (const { target, name, implementation } of originalMethods.values()) {

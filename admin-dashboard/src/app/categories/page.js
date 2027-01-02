@@ -13,7 +13,12 @@ export default function CategoriesPage() {
     setCategories(res.data.categories || []);
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   async function addCategory(e) {
     e.preventDefault();

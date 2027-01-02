@@ -9,8 +9,18 @@ const IdentityVerification = require('../models/IdentityVerification');
 const User = require('../models/User');
 const Review = require('../models/Review');
 const { PRIVATE_DOC_DIR } = require('../config/privateStorage');
+const env = require('../config/env');
+const { encryptDocument } = require('../utils/documentEncryption');
 
-const ALLOWED_DOCUMENT_TYPES = ['aadhaar_masked', 'pan', 'voter_id', 'driving_license', 'other'];
+const ALLOWED_DOCUMENT_TYPES = [
+  'aadhaar_masked',
+  'masked_aadhaar',
+  'pan',
+  'pan_card',
+  'voter_id',
+  'driving_license',
+  'other',
+];
 
 function calculateAge(dob) {
   const birth = new Date(dob);
@@ -395,7 +405,8 @@ async function submitIdentityDocument(req, res, next) {
 
     savedFilePath = path.join(PRIVATE_DOC_DIR, filename);
 
-    await fs.writeFile(savedFilePath, req.file.buffer, {
+    const documentBuffer = encryptDocument(req.file.buffer, env.documentEncryptionKey);
+    await fs.writeFile(savedFilePath, documentBuffer, {
       flag: 'wx',
       mode: 0o600,
     });

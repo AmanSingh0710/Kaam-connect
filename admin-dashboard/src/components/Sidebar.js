@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { lib } from '../lib/api';
-import { LayoutDashboard, ShieldCheck, Users, Calendar, IndianRupee, Settings, AlertTriangle, Grid, ChevronRight, Menu, X, UserRound, LogOut } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, Calendar, IndianRupee, Settings, AlertTriangle, Grid, ChevronRight, Menu, X, UserRound, LogOut, Trash2 } from 'lucide-react';
 
 const NAV = [
   { href: '/', label: 'Overview', icon: LayoutDashboard },
@@ -14,6 +15,7 @@ const NAV = [
   { href: '/categories', label: 'Categories', icon: Grid },
   { href: '/disputes', label: 'Disputes', icon: AlertTriangle },
   { href: '/settings', label: 'Settings', icon: Settings },
+  { href: '/deletion-requests', label: 'Deletion Requests', icon: Trash2 },
 ];
 
 export default function Sidebar() {
@@ -46,7 +48,7 @@ export default function Sidebar() {
         <div className="min-h-20 px-5 py-4 flex items-center border-b border-slate-100">
           {admin ? (
             <div className="flex items-center gap-3 w-full min-w-0">
-              {imageUrl ? <img src={imageUrl} alt="Admin Profile" className="w-12 h-12 rounded-full object-cover border-2 border-indigo-500 shrink-0" /> : <div className="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center shrink-0"><UserRound size={24} className="text-indigo-600" /></div>}
+              {imageUrl ? <Image src={imageUrl} alt="Admin Profile" width={48} height={48} className="w-12 h-12 rounded-full object-cover border-2 border-indigo-500 shrink-0" unoptimized /> : <div className="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center shrink-0"><UserRound size={24} className="text-indigo-600" /></div>}
               <div className="min-w-0">
                 <h2 className="font-bold text-slate-800 text-sm truncate">{admin.name || 'Admin'}</h2>
                 <p className="text-xs text-slate-500 truncate">{admin.email || 'Administrator'}</p>

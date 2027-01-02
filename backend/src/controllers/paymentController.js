@@ -4,6 +4,8 @@ const { getRazorpay } = require('../config/razorpay');
 
 const Booking = require('../models/Booking');
 const Payment = require('../models/Payment');
+const WalletTopup = require('../models/WalletTopup');
+const { creditCapturedWalletTopup } = require('../services/walletTopupService');
 
 const KEY_ID = process.env.RAZORPAY_KEY_ID;
 const KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;
@@ -390,6 +392,28 @@ exports.handleWebhook = async (req, res) => {
     if (
       !['payment.captured', 'payment.failed'].includes(event.event)
     ) {
+      return res.json({ success: true });
+    }
+
+    const walletTopup = await WalletTopup.findOne({
+      razorpayOrderId: entity.order_id,
+    });
+
+    if (walletTopup) {
+      if (entity.currency !== 'INR' || entity.amount !== walletTopup.amountPaise) {
+        console.error('Razorpay wallet webhook amount mismatch:', entity.id);
+        return res.status(400).json({ success: false });
+      }
+
+      if (event.event === 'payment.captured') {
+        await creditCapturedWalletTopup(walletTopup, entity);
+      } else {
+        await WalletTopup.updateOne(
+          { _id: walletTopup._id, status: { $in: ['created', 'authorized'] } },
+          { $set: { status: 'failed' } }
+        );
+      }
+
       return res.json({ success: true });
     }
 

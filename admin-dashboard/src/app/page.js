@@ -167,7 +167,10 @@ export default function AdminOverviewPage() {
   }, []);
 
   useEffect(() => {
-    fetchStats();
+    const timeoutId = window.setTimeout(() => {
+      void fetchStats();
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
   }, [fetchStats]);
 
   return (

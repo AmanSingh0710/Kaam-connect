@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Sidebar from '../../components/Sidebar';
 import adminApi from '../../lib/api';
 import {
@@ -51,15 +52,6 @@ export default function SettingsPage() {
   const [commissionMessage, setCommissionMessage] = useState('');
   const [commissionError, setCommissionError] = useState('');
 
-  useEffect(() => {
-    loadAdmin();
-    loadCommissionSettings();
-
-    return () => {
-      if (preview) URL.revokeObjectURL(preview);
-    };
-  }, []);
-
   async function loadAdmin() {
     try {
       const saved = localStorage.getItem('adminData');
@@ -96,6 +88,18 @@ export default function SettingsPage() {
       console.error('Commission settings loading failed:', err);
     }
   }
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void loadAdmin();
+      void loadCommissionSettings();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   function updateLocalAdmin(user) {
     setAdmin(user);
@@ -299,9 +303,12 @@ export default function SettingsPage() {
               <div className="flex flex-col sm:flex-row items-center gap-5 mb-8">
                 <div className="w-24 h-24 rounded-full overflow-hidden bg-indigo-50 border-4 border-white shadow-md flex items-center justify-center">
                   {imageUrl ? (
-                    <img
+                    <Image
                       src={imageUrl}
                       alt="Admin"
+                      width={96}
+                      height={96}
+                      unoptimized
                       className="w-full h-full object-cover"
                     />
                   ) : (

@@ -17,7 +17,16 @@ export default function VerificationsPage() {
     finally { setLoading(false); }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void adminApi
+        .get('/admin/verifications')
+        .then((res) => setItems(res.data.verifications || []))
+        .catch((error) => showToast(error.response?.data?.message || 'Failed to load verifications', 'error'))
+        .finally(() => setLoading(false));
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   async function decide(id, decision) {
     if (processing[id]) return;

@@ -12,7 +12,15 @@ export default function UsersPage() {
     setUsers(res.data.users || []);
   }
 
-  useEffect(() => { load(); }, [roleFilter]);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void adminApi
+        .get('/admin/users', { params: roleFilter ? { role: roleFilter } : {} })
+        .then((res) => setUsers(res.data.users || []))
+        .catch(() => setUsers([]));
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, [roleFilter]);
 
   async function toggleSuspend(u) {
     await adminApi.patch(`/admin/users/${u._id}/suspend`, { isSuspended: !u.isSuspended });

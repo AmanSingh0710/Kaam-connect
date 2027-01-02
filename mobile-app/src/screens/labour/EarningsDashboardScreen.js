@@ -1,6 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import RazorpayCheckout from 'react-native-razorpay';
 import api from '../../services/api';
 import PrimaryButton from '../../components/PrimaryButton';
 import { COLORS } from '../../utils/constants';
@@ -8,6 +9,7 @@ import { COLORS } from '../../utils/constants';
 export default function EarningsDashboardScreen({ navigation }) {
   const [wallet, setWallet] = useState({ balance: 0, totalCredited: 0, totalCommissionDebited: 0 });
   const [loading, setLoading] = useState(false);
+  const idempotencyKeyRef = useRef(null);
 
   const loadWallet = useCallback(async () => {
     const res = await api.get('/wallet').catch(() => null);
@@ -18,11 +20,57 @@ export default function EarningsDashboardScreen({ navigation }) {
 
   async function addFunds(amount) {
     setLoading(true);
+    let checkoutStarted = false;
+    let checkoutSucceeded = false;
     try {
-      const res = await api.post('/wallet/topup', { amount, paymentMethod: 'upi' });
-      setWallet(res.data.wallet);
+      if (!idempotencyKeyRef.current) {
+        idempotencyKeyRef.current = `wallet-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      const orderResponse = await api.post(
+        '/wallet/topup',
+        { amount, paymentMethod: 'upi' },
+        { headers: { 'X-Idempotency-Key': idempotencyKeyRef.current } }
+      );
+      const order = orderResponse.data;
+      if (!order?.success || !order.orderId || !order.keyId) {
+        throw new Error('Unable to start wallet payment.');
+      }
+
+      if (order.topupStatus !== 'captured') {
+        checkoutStarted = true;
+        const payment = await RazorpayCheckout.open({
+          key: order.keyId,
+          order_id: order.orderId,
+          amount: String(order.amount),
+          currency: order.currency,
+          name: 'KaamConnect',
+          description: 'Wallet top-up',
+          prefill: {},
+          theme: { color: COLORS.primary },
+        });
+        checkoutSucceeded = true;
+
+        const verification = await api.post('/wallet/topup/verify', {
+          razorpay_order_id: payment.razorpay_order_id,
+          razorpay_payment_id: payment.razorpay_payment_id,
+          razorpay_signature: payment.razorpay_signature,
+        });
+        if (!verification.data?.success || verification.data.topupStatus !== 'captured') {
+          throw new Error('Payment is being verified. Check your wallet balance shortly.');
+        }
+      }
+
+      idempotencyKeyRef.current = null;
+      await loadWallet();
       Alert.alert('Wallet Recharged', `₹${amount} added successfully.`);
     } catch (err) {
+      if (
+        (checkoutStarted && !checkoutSucceeded) ||
+        ['PAYMENT_FAILED', 'TOPUP_ORDER_NOT_REUSABLE'].includes(err.response?.data?.code)
+      ) {
+        idempotencyKeyRef.current = null;
+      }
       Alert.alert('Top-up Error', err.message);
     } finally {
       setLoading(false);

@@ -23,6 +23,7 @@ const accountDeletionRequestSchema = new mongoose.Schema(
       enum: [
         'pending',
         'under_review',
+        'processing',
         'cancelled',
         'completed',
         'rejected',
@@ -42,6 +43,10 @@ const accountDeletionRequestSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    processingStartedAt: {
+      type: Date,
+      default: null,
+    },
     activeRequestKey: {
       type: String,
       unique: true,
@@ -52,6 +57,39 @@ const accountDeletionRequestSchema = new mongoose.Schema(
       maxlength: 1000,
       default: '',
       select: false,
+    },
+    auditTrail: {
+      type: [{
+        actorId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+          required: true,
+        },
+        action: {
+          type: String,
+          required: true,
+          enum: [
+            'requested',
+            'cancelled',
+            'reviewed',
+            'rejected',
+            'processing_started',
+            'processing_blocked',
+            'processing_failed',
+            'completed',
+          ],
+        },
+        note: {
+          type: String,
+          maxlength: 500,
+          default: '',
+        },
+        at: {
+          type: Date,
+          default: Date.now,
+        },
+      }],
+      default: [],
     },
   },
   { timestamps: true }

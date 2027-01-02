@@ -1,6 +1,11 @@
+const env = require('../config/env');
+
 const sendOtpEmail = async ({ email, otp, purpose }) => {
   if (!process.env.BREVO_API_KEY) {
     throw new Error('Brevo API key is missing');
+  }
+  if (!process.env.BREVO_SENDER_EMAIL) {
+    throw new Error('Brevo sender email is missing');
   }
 
   const subject =
@@ -13,11 +18,14 @@ const sendOtpEmail = async ({ email, otp, purpose }) => {
       <h2>KaamConnect</h2>
       <p>Your verification code is:</p>
       <h1 style="letter-spacing:8px">${otp}</h1>
-      <p>This code expires in 5 minutes.</p>
+      <p>This code expires in ${env.otpExpiryMinutes} minutes.</p>
       <p>If you did not request this code, please ignore this email.</p>
       <p>Never share your OTP with anyone.</p>
     </div>
   `;
+  const textContent =
+    `KaamConnect\n\nYour verification code is: ${otp}\nThis code expires in ${env.otpExpiryMinutes} minutes.\n` +
+    'Never share your OTP with anyone.';
 
   const response = await fetch(
     'https://api.brevo.com/v3/smtp/email',
@@ -30,12 +38,13 @@ const sendOtpEmail = async ({ email, otp, purpose }) => {
       },
       body: JSON.stringify({
         sender: {
-          name: process.env.BREVO_SENDER_NAME || 'KaamConnect',
+          name: env.brevoSenderName,
           email: process.env.BREVO_SENDER_EMAIL
         },
         to: [{ email }],
         subject,
-        htmlContent
+        htmlContent,
+        textContent
       })
     }
   );

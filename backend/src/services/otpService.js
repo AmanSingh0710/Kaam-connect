@@ -42,7 +42,7 @@ async function sendSmsOtp(phone, otp, purpose = 'login') {
   url.searchParams.set('template_id', msg91TemplateId);
   url.searchParams.set('mobile', formattedMobile);
   url.searchParams.set('otp', otp);
-  url.searchParams.set('otp_length', '6');
+  url.searchParams.set('otp_length', purpose === 'work_completion' ? '4' : '6');
   url.searchParams.set('otp_expiry', String(otpExpiryMinutes));
 
   const response = await fetch(url.toString(), {

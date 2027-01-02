@@ -25,6 +25,51 @@ if (isProduction && (!corsOrigin.length || corsOrigin.includes('*'))) {
   throw new Error('Production CORS_ORIGIN must contain explicit allowed origins');
 }
 
+const documentEncryptionKey = process.env.DOCUMENT_ENCRYPTION_KEY || '';
+const brevoSenderName = process.env.BREVO_SENDER_NAME || 'KaamConnect';
+
+if (brevoSenderName !== 'KaamConnect') {
+  throw new Error('BREVO_SENDER_NAME must be KaamConnect');
+}
+
+if (documentEncryptionKey && !/^[a-fA-F0-9]{64}$/.test(documentEncryptionKey)) {
+  throw new Error('DOCUMENT_ENCRYPTION_KEY must be a 32-byte hexadecimal key');
+}
+
+const firebaseCredentials = [
+  process.env.FIREBASE_PROJECT_ID,
+  process.env.FIREBASE_CLIENT_EMAIL,
+  process.env.FIREBASE_PRIVATE_KEY,
+];
+if (firebaseCredentials.some(Boolean) && !firebaseCredentials.every(Boolean)) {
+  throw new Error('Firebase notification credentials must be configured together');
+}
+
+if (isProduction) {
+  if (!/^[a-fA-F0-9]{64}$/.test(documentEncryptionKey)) {
+    throw new Error('DOCUMENT_ENCRYPTION_KEY must be a 32-byte hexadecimal key in production');
+  }
+
+  const productionRequired = [
+    'CLOUDINARY_CLOUD_NAME',
+    'CLOUDINARY_API_KEY',
+    'CLOUDINARY_API_SECRET',
+    'MSG91_AUTH_KEY',
+    'MSG91_TEMPLATE_ID',
+    'BREVO_API_KEY',
+    'BREVO_SENDER_EMAIL',
+    'RAZORPAY_KEY_ID',
+    'RAZORPAY_KEY_SECRET',
+    'RAZORPAY_WEBHOOK_SECRET',
+  ];
+
+  for (const name of productionRequired) {
+    if (!process.env[name]) {
+      throw new Error(`Missing required environment variable: ${name}`);
+    }
+  }
+}
+
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProduction,
@@ -40,6 +85,7 @@ const env = {
 
   redisUrl: process.env.REDIS_URL || '',
   redisRequired: isProduction,
+  documentEncryptionKey,
 
   otpExpiryMinutes: Number(process.env.OTP_EXPIRY_MINUTES) || 10,
   completionOtpExpiryMinutes:
@@ -60,6 +106,7 @@ const env = {
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID || '',
   firebaseClientEmail: process.env.FIREBASE_CLIENT_EMAIL || '',
   firebasePrivateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+  brevoSenderName,
 
   logLevel: process.env.LOG_LEVEL || 'info',
 };

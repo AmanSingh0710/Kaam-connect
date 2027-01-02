@@ -10,8 +10,15 @@ const Category = require('../models/Category');
 const Complaint = require('../models/Complaint');
 const Review = require('../models/Review');
 const PlatformSettings = require('../models/PlatformSettings');
-const { PRIVATE_DOC_DIR } = require('../middleware/upload');
+const AccountDeletionRequest = require('../models/AccountDeletionRequest');
+const { PRIVATE_DOC_DIR } = require('../config/privateStorage');
 const { refundCommissionForBooking } = require('../services/commissionService');
+const {
+  processDeletionRequest,
+  reviewDeletionRequest,
+} = require('../services/accountDeletionService');
+const env = require('../config/env');
+const { decryptDocument, isEncryptedDocument } = require('../utils/documentEncryption');
 
 async function getDashboardStats(_req, res, next) {
   try {
@@ -81,6 +88,38 @@ async function streamVerificationDocument(req, res, next) {
     if (!fs.existsSync(safePath)) {
       return res.status(404).json({ success: false, message: 'Document file missing' });
     }
+    const document = await fs.promises.readFile(safePath);
+
+    if (isEncryptedDocument(document)) {
+      if (!env.documentEncryptionKey) {
+        return res.status(503).json({
+          success: false,
+          message: 'Document encryption key is unavailable',
+        });
+      }
+
+      try {
+        const plaintext = decryptDocument(document, env.documentEncryptionKey);
+        const extension = path.extname(safePath).toLowerCase();
+        const contentType =
+          extension === '.pdf'
+            ? 'application/pdf'
+            : extension === '.png'
+              ? 'image/png'
+              : 'image/jpeg';
+        res.setHeader('Content-Type', contentType);
+        res.setHeader('Cache-Control', 'private, no-store');
+        return res.send(plaintext);
+      } catch (error) {
+        return res.status(500).json({
+          success: false,
+          message: 'Unable to decrypt identity document',
+        });
+      }
+    }
+
+    // Existing documents remain readable until a deliberate migration is approved.
+    res.setHeader('Cache-Control', 'private, no-store');
     res.sendFile(safePath);
   } catch (err) {
     next(err);
@@ -284,6 +323,83 @@ async function listReviews(_req, res, next) {
   }
 }
 
+async function listAccountDeletionRequests(req, res, next) {
+  try {
+    const allowedStatuses = new Set([
+      'pending',
+      'under_review',
+      'processing',
+      'cancelled',
+      'completed',
+      'rejected',
+    ]);
+    const status = req.query.status || '';
+    if (status && !allowedStatuses.has(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid account deletion request status',
+      });
+    }
+
+    const filter = status
+      ? { status }
+      : { status: { $in: ['pending', 'under_review', 'processing'] } };
+    const requests = await AccountDeletionRequest.find(filter)
+      .select('+adminNote')
+      .populate('userId', 'name phone role')
+      .sort({ requestedAt: -1 })
+      .limit(200)
+      .lean();
+
+    return res.json({ success: true, requests });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function reviewAccountDeletionRequest(req, res, next) {
+  try {
+    const request = await reviewDeletionRequest({
+      requestId: req.params.id,
+      adminId: req.user._id,
+      action: req.body.action,
+      note: req.body.note || '',
+    });
+    return res.json({ success: true, request });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({
+        success: false,
+        message: err.message,
+      });
+    }
+    return next(err);
+  }
+}
+
+async function processAccountDeletionRequest(req, res, next) {
+  try {
+    const result = await processDeletionRequest({
+      requestId: req.params.id,
+      adminId: req.user._id,
+    });
+    return res.json({
+      success: true,
+      request: result.request,
+      idempotentReplay: result.idempotentReplay,
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({
+        success: false,
+        message: err.message,
+        ...(err.blockers ? { blockers: err.blockers } : {}),
+      });
+    }
+    return next(err);
+  }
+}
+
 module.exports = {
   getDashboardStats,
   listPendingVerifications,
@@ -298,4 +414,7 @@ module.exports = {
   listUsers,
   listAllBookings,
   listReviews,
+  listAccountDeletionRequests,
+  reviewAccountDeletionRequest,
+  processAccountDeletionRequest,
 };

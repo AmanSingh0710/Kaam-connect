@@ -68,6 +68,11 @@ async function requestDeletion(req, res, next) {
       reason,
       status: 'pending',
       activeRequestKey: userId,
+      auditTrail: [{
+        actorId: req.user._id,
+        action: 'requested',
+        at: new Date(),
+      }],
     });
 
     return res.status(201).json({
@@ -128,6 +133,13 @@ async function cancelDeletion(req, res, next) {
         $set: {
           status: 'cancelled',
           cancelledAt: new Date(),
+        },
+        $push: {
+          auditTrail: {
+            actorId: req.user._id,
+            action: 'cancelled',
+            at: new Date(),
+          },
         },
         $unset: {
           activeRequestKey: 1,

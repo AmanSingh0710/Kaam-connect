@@ -3,7 +3,19 @@ const mongoose = require('mongoose');
 const identityVerificationSchema = new mongoose.Schema(
   {
     labourId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true, index: true },
-    documentType: { type: String, enum: ['masked_aadhaar', 'voter_id', 'driving_license', 'pan_card'], required: true },
+    documentType: {
+      type: String,
+      enum: [
+        'masked_aadhaar',
+        'aadhaar_masked',
+        'voter_id',
+        'driving_license',
+        'pan_card',
+        'pan',
+        'other',
+      ],
+      required: true,
+    },
     maskedIdLast4: { type: String, required: true, minlength: 4, maxlength: 4 },
     secureDocumentReference: { type: String, required: true, select: false },
     declaredAge18Plus: { type: Boolean, required: true },

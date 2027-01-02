@@ -26,12 +26,20 @@ const verifyOtpSchema = z.object({
   }),
 });
 
+const updateProfileSchema = z.object({
+  body: z.object({
+    name: z.string().min(2).max(100).optional(),
+    email: z.string().email().max(254).optional().or(z.literal('')),
+    currentPassword: z.string().min(1).max(128).optional(),
+    newPassword: z.string().min(8).max(128).optional(),
+  }),
+});
+
 router.post('/otp/request', otpLimiter, validate(requestOtpSchema), authController.requestLoginOtp);
 router.post('/otp/verify', otpVerifyLimiter,validate(verifyOtpSchema), authController.verifyLoginOtp);
 router.post('/admin/login', authController.adminLogin);
 router.get('/me', authenticate, authController.getMe);
 router.patch('/me', authenticate, validate(updateProfileSchema), authController.updateProfile);
-router.patch('/me/profile-image', authenticate, authorize('admin'), uploadProfileImage.single('profileImage'), validateProfileImage, authController.uploadAdminProfileImage);
 router.patch('/me/profile-image', authenticate, uploadProfileImage.single('profileImage'), validateProfileImage, authController.uploadProfileImage);
 
 

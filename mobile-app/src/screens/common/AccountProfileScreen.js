@@ -70,6 +70,37 @@ export default function AccountProfileScreen({ navigation, role }) {
     ]);
   }
 
+  function handleDeleteAccount() {
+    Alert.alert(
+      'Request Account Deletion',
+      'This submits a deletion request for support review. It does not immediately delete active bookings or financial records.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Submit Request',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const response = await api.post('/account/deletion/request', {
+                reason: 'Requested from KaamConnect account settings',
+              });
+              if (!response.data?.success) throw new Error('Deletion request could not be submitted.');
+              Alert.alert(
+                'Request Submitted',
+                'KaamConnect support will review the account deletion request.'
+              );
+            } catch (error) {
+              Alert.alert(
+                'Request Failed',
+                error.response?.data?.message || error.message || 'Unable to submit the deletion request.'
+              );
+            }
+          },
+        },
+      ]
+    );
+  }
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={styles.header}><Text style={styles.title}>My Profile</Text><Text style={styles.subtitle}>Manage your account information</Text></View>
@@ -110,6 +141,7 @@ export default function AccountProfileScreen({ navigation, role }) {
         <Text style={styles.sectionTitle}>Account Settings</Text>
         <PrimaryButton title={`Switch Language (${language === 'en' ? 'हिन्दी' : 'English'})`} variant="secondary" onPress={toggleLanguage} style={{ marginBottom: 12 }} />
         {role === 'customer' && <PrimaryButton title="Help & Support" onPress={() => navigation.navigate('HelpSupport')} style={{ marginBottom: 12 }} />}
+        <PrimaryButton title="Request Account Deletion" variant="danger" onPress={handleDeleteAccount} style={{ marginBottom: 12 }} />
         <PrimaryButton title="Logout" variant="danger" onPress={handleLogout} />
       </View>
       <Text style={styles.footer}>KaamConnect • Account Settings</Text>
